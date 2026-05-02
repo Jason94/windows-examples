@@ -1,0 +1,38 @@
+(cl:defpackage #:windows-examples
+  (:use #:coalton #:coalton-prelude)
+  (:local-nicknames
+    (:f #:coalton/file)))
+
+(cl:in-package #:windows-examples)
+
+(coalton-toplevel
+  
+  (declare project-file (String -> f:Pathname))
+  (define (project-file path)
+    "Get the filename for PATH relative to the project directory."
+    (lisp (-> f:Pathname) (path)
+      (asdf:system-relative-pathname 'windows-examples path)))
+  
+  (declare print-file-contents (f:Pathname -> Void))
+  (define (print-file-contents filename)
+    "Print the contents at FILENAME to the console."
+    (traceobject "Printing"  filename)
+    (let result =
+      (f:with-open-file filename
+        (fn (fs)
+          (for ((line? (f:read-line fs) (f:read-line fs)))
+               (match line?
+                 ((Ok line)
+                   (show line))
+                 ((Err e)
+                   (traceobject "Error" e)
+                   (break))))
+          (Ok Unit))))
+    (traceobject "Result" result)
+    (values))
+
+  (declare main (Void -> Void))
+  (define (main)
+    (print-file-contents (project-file "src\main.ct"))
+    (print-file-contents (project-file "src\\main.ct"))
+    (print-file-contents (project-file "src/main.ct"))))
